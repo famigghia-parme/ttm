@@ -590,6 +590,62 @@ function riAggancia(c, dati) {
 // Da sx/dx (ordine del referto) a casa/ospite (ordine del database)
 const riCasa = (dati, sx, dx) => dati.abcInCasa ? [sx, dx] : [dx, sx];
 
+// ---------------- pronostico dell'incontro (21/11, versione 1.6.2) ----------------
+// Il pronostico lo calcola il PC (forza degli atleti) e lo manda gia'
+// pronto (PronosticiTelefono.cs): qui solo il disegno, uguale nelle due PWA.
+// dati = il JSON del PC; calcolato = ora del calcolo (testo ISO);
+// finale = [punti casa, punti ospite] se l'incontro e' terminato, o null.
+// Le probabilita' sono sempre della CASA.
+function prPct(p) {
+    if (p == null) return '';
+    if (p < 0.005) return '< 1 %';
+    if (p > 0.995) return '> 99 %';
+    return Math.round(p * 100) + ' %';
+}
+
+function prHtml(dati, calcolato, finale, indietro) {
+    const quando = calcolato ? new Date(calcolato) : null;
+    const testa = `<button class="pieno chiaro" id="prIndietro">← ${esc(indietro)}</button>
+      <h4>📈 Pronostico</h4>
+      <div class="riTesta"><div><small>casa</small><br><b>${esc(dati.casa)}</b></div><div><small>ospite</small><br><b>${esc(dati.ospite)}</b></div></div>`;
+    const piede = `<div class="lvInfo">Calcolato dal PC${quando ? ` il ${quando.toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit' })} alle ${quando.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}` : ''}
+        con la forza degli atleti${dati.tarata ? ' (formula tarata di notte)' : ''}. È una stima: ogni partita
+        è considerata indipendente dalle altre.</div>`;
+    if (dati.errore) return testa + `<p class="vuoto">Pronostico non disponibile: ${esc(dati.errore)}.</p>` + piede;
+
+    const v = dati.vittoria || 0, pa = dati.pareggio || 0, sc = dati.sconfitta || 0;
+    // Barra: casa a sinistra, ospite a destra, scritte dentro (mai il solo colore)
+    const fetta = (p, cls, t) => p > 0.0005 ? `<div class="prFetta ${cls}" style="flex:${p}">${p >= 0.12 ? esc(t) : ''}</div>` : '';
+    let esito = '';
+    if (finale) {
+        const [fc, fo] = finale;
+        const detto = v > sc ? 'casa' : sc > v ? 'ospite' : null;
+        const vinto = fc > fo ? 'casa' : fo > fc ? 'ospite' : null;
+        esito = `<div class="prEsito"><b>Finita ${fc}-${fo}.</b> Detto: ${detto ? `vince ${detto === 'casa' ? esc(dati.casa) : esc(dati.ospite)} al ${prPct(Math.max(v, sc))}` : 'alla pari'}
+          ${detto && vinto ? (detto === vinto ? '— ✓ indovinato' : '— ✗ sbagliato') : ''}</div>`;
+    }
+    const risultati = (dati.risultati || []).map(r => `<li><b>${r.casa}-${r.ospite}</b> <span>${prPct(r.p)}</span></li>`).join('');
+    const partite = (dati.partite || []).map(x => `<li class="prPart">
+        <small>${esc(x.posti)}</small>
+        <div><div>${esc(x.casa)}</div><div>${esc(x.ospite)}</div></div>
+        <b>${x.p != null ? prPct(x.p) : esc(x.testo || '')}</b></li>`).join('');
+    const m = dati.migliore;
+    const migliore = m ? `<h4>⭐ Formazione migliore (nostra)</h4>
+      <div class="prMigliore"><div>${esc(m.formazione).replace(/ {2}· {2}/g, '<br>')}</div>
+        <small>vinciamo in media il ${prPct(m.media)} · nel caso peggiore il ${prPct(m.peggiore)}, nel migliore il ${prPct(m.migliore)}</small></div>
+      ${m.sicura ? `<div class="prMigliore"><small>La più sicura (rende di più nel caso peggiore):</small><div>${esc(m.sicura).replace(/ {2}· {2}/g, '<br>')}</div>
+        <small>caso peggiore ${prPct(m.sicuraPeggiore)}, in media ${prPct(m.sicuraMedia)}</small></div>` : ''}
+      ${m.loroPericolosa ? `<div class="lvInfo">La loro formazione più pericolosa contro la nostra migliore: ${esc(m.loroPericolosa)}</div>` : ''}` : '';
+    return testa + esito + `
+      <div class="prBarra">${fetta(v, 'prCasa', 'casa ' + prPct(v))}${fetta(pa, 'prPari', 'pari ' + prPct(pa))}${fetta(sc, 'prOspite', 'ospite ' + prPct(sc))}</div>
+      <div class="prNumeri"><span>Vince la casa: <b>${prPct(v)}</b></span>${pa > 0.0005 ? `<span>Pareggio: <b>${prPct(pa)}</b></span>` : ''}<span>Vince l'ospite: <b>${prPct(sc)}</b></span></div>
+      ${risultati ? `<h4>Risultati più probabili</h4><ul class="prRisultati">${risultati}</ul>` : ''}
+      <h4>Formazioni ${dati.probabile ? '(probabili: non ancora compilate)' : ''}</h4>
+      <div class="lvInfo">Casa — ${esc(dati.formazioneCasa || 'compilata')}<br>Ospite — ${esc(dati.formazioneOspite || 'compilata')}</div>
+      ${partite ? `<h4>Partita per partita <small>(quanto vince la casa)</small></h4><ul class="prPartite">${partite}</ul>` : ''}
+      ${migliore}` + piede;
+}
+
 // ---------------- classifica ----------------
 // Stesso disegno nelle due PWA; cambia solo da dove arrivano i numeri
 // (classifica.js: nel cloud li calcola il telefono, in rete locale il PC).

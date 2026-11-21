@@ -16,11 +16,12 @@ const FOGLIE = new Set(['atleti_societa', 'atleti_squadre', 'formazioni']);
 // rls.sql non rieseguiti), si saltano: il resto si sincronizza lo stesso.
 // 10/10: classifiche_atleti (classifiche individuali FITET dei nostri atleti)
 // e disponibilita (chi c'e' per una gara).
-const FACOLTATIVE = new Set(['tornei', 'classifiche_atleti', 'disponibilita']);
+// 21/11: pronostici (li scrive il PC, vedi pronostico.js).
+const FACOLTATIVE = new Set(['tornei', 'classifiche_atleti', 'disponibilita', 'pronostici']);
 // Tabelle che il telefono tiene per intero in UNA voce di 'meta' (vedi
 // pullElenco). Tornei e classifiche le scrive solo il PC; la disponibilita'
 // la scrive anche il telefono (ELENCHI_SCRIVIBILI e scriviElenco in store.js).
-const ELENCHI = ['tornei', 'classifiche_atleti', 'disponibilita'];
+const ELENCHI = ['tornei', 'classifiche_atleti', 'disponibilita', 'pronostici'];
 const PAGINA = 1000;          // massimo di Supabase per richiesta
 const LOTTO = 200;            // righe per upsert
 const MARGINE_MS = 60000;

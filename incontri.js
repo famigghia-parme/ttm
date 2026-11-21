@@ -30,7 +30,7 @@ try {
 const inVista = modo => ({
     html: '<div id="inCorpo"></div>',
     init: () => {
-        inModo = modo; inAperto = null; fz = null; fzModificata = false; fzRitorno = null; rf = null; rfModificata = false; ds = null; ri = null; lvLascia();
+        inModo = modo; inAperto = null; fz = null; fzModificata = false; fzRitorno = null; rf = null; rfModificata = false; ds = null; ri = null; pr = null; lvLascia();
         const da = modo === 'incontri' ? inDaAprire : null;
         inDaAprire = null;
         inRitorno = da ? { etichetta: da.etichetta, vai: da.vai } : null;
@@ -47,6 +47,7 @@ const inVista = modo => ({
     // si sta scrivendo); salvando si rileggono i dati di adesso.
     suDati: () => lv ? lvDisegna()
         : ri ? null
+        : pr ? prApri(pr)
         : ds ? dsMostra()
         : fz ? (fzModificata ? null : fzApri(fz.uid, fz.sel, true))
         : rf ? (rfModificata ? null : rfApri(rf.uid, true))
@@ -155,6 +156,7 @@ async function inScheda(uid) {
         tutti('atleti')]);
     const A = perUid(atleti);
     const abcInCasa = i.squadra_lettere_abc_uid !== i.squadra_ospite_uid;
+    const conPronostico = !!(await prDi(uid));          // 21/11 (pronostico.js)
 
     const nome = (u, libero) => nomeAtleta(A.get(u)) || libero || '?';
     const lato = (p, casa) => {
@@ -220,6 +222,7 @@ async function inScheda(uid) {
         <div class="lvInfo">${scaricato ? 'Ultimo scarico: ' + new Date(scaricato).toLocaleString('it-IT') : 'Da fare prima di partire, con la rete: poi funziona anche senza.'}</div>
         <button class="pieno chiaro" id="inPunti">🏓 Segna i punti</button>`}
       <button class="pieno chiaro" id="inRisultati">📝 Risultati a fine gara</button>
+      ${conPronostico ? '<button class="pieno chiaro" id="inPronostico">📈 Pronostico</button>' : ''}
       <button class="pieno chiaro" id="inReferto">📋 Dati del referto</button>
       ${Pdf.nomeModello(x.c.tipo, x.c.formula)
             ? `<button class="pieno chiaro" id="inPdf">📄 Referto PDF</button>
@@ -242,6 +245,9 @@ async function inScheda(uid) {
     $('#inReferto').onclick = () => rfApri(uid);
     // 20/11: referto ricopiato a gara finita (risultati.js), anche a incontro terminato
     $('#inRisultati').onclick = () => riApri(uid);
+    // 21/11: pronostico del PC (pronostico.js), se c'e'
+    const bpr = $('#inPronostico');
+    if (bpr) bpr.onclick = () => prApri(uid);
     // Referto PDF (pdf.js): lo crea il telefono, anche senza rete. Se e'
     // gia' stato creato per questo incontro, il riquadro resta.
     const bpdf = $('#inPdf');
