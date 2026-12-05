@@ -945,11 +945,11 @@ function caCalcola(atleti, ultima = null, precedente = null) {
     segna(t.righe, CA_MIGLIORI);
     segna(t.righe.filter(r => r.sesso === 'F'), CA_MIGLIORI_DONNE);
 
+    // 05/12: prima le donne, poi gli uomini, ciascun gruppo in ordine
+    // alfabetico (prima per posizione in classifica), come il PC
     const gruppo = r => r.sesso === 'F' ? 0 : r.sesso === 'M' ? 1 : 2;
     const maiuscolo = r => r.nome.toUpperCase();
     t.righe.sort((a, b) => gruppo(a) - gruppo(b)
-        || (a.posizione == null ? 1 : 0) - (b.posizione == null ? 1 : 0)
-        || (a.posizione ?? 0) - (b.posizione ?? 0)
         || (maiuscolo(a) < maiuscolo(b) ? -1 : maiuscolo(a) > maiuscolo(b) ? 1 : 0));
     return t;
 }
